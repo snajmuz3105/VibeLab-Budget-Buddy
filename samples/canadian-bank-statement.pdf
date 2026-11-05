@@ -1,0 +1,77 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 2333 >>
+stream
+BT /F1 9 Tf 1 0 0 1 36 750 Tm (VibeLab synthetic Canadian bank statement - CAD) Tj ET
+BT /F1 9 Tf 1 0 0 1 36 725 Tm (Transaction Date) Tj ET
+BT /F1 9 Tf 1 0 0 1 130 725 Tm (Description) Tj ET
+BT /F1 9 Tf 1 0 0 1 355 725 Tm (Debit) Tj ET
+BT /F1 9 Tf 1 0 0 1 425 725 Tm (Credit) Tj ET
+BT /F1 9 Tf 1 0 0 1 500 725 Tm (Running Balance) Tj ET
+BT /F1 9 Tf 1 0 0 1 36 700 Tm (2026-11-01) Tj ET
+BT /F1 9 Tf 1 0 0 1 130 700 Tm (Opening balance) Tj ET
+BT /F1 9 Tf 1 0 0 1 535 700 Tm (2,309.75) Tj ET
+BT /F1 9 Tf 1 0 0 1 36 675 Tm (2026-11-15) Tj ET
+BT /F1 9 Tf 1 0 0 1 130 675 Tm (ONLINE SHOPPING) Tj ET
+BT /F1 9 Tf 1 0 0 1 375 675 Tm (65.25) Tj ET
+BT /F1 9 Tf 1 0 0 1 535 675 Tm (2,244.50) Tj ET
+BT /F1 9 Tf 1 0 0 1 36 650 Tm (2026-11-18) Tj ET
+BT /F1 9 Tf 1 0 0 1 130 650 Tm (RESTAURANT DINNER) Tj ET
+BT /F1 9 Tf 1 0 0 1 375 650 Tm (38.40) Tj ET
+BT /F1 9 Tf 1 0 0 1 535 650 Tm (2,206.10) Tj ET
+BT /F1 9 Tf 1 0 0 1 36 625 Tm (2026-11-21) Tj ET
+BT /F1 9 Tf 1 0 0 1 130 625 Tm (GROCERY MARKET) Tj ET
+BT /F1 9 Tf 1 0 0 1 375 625 Tm (54.10) Tj ET
+BT /F1 9 Tf 1 0 0 1 535 625 Tm (2,152.00) Tj ET
+BT /F1 9 Tf 1 0 0 1 36 600 Tm (2026-11-25) Tj ET
+BT /F1 9 Tf 1 0 0 1 130 600 Tm (MOBILE PHONE BILL) Tj ET
+BT /F1 9 Tf 1 0 0 1 375 600 Tm (45.00) Tj ET
+BT /F1 9 Tf 1 0 0 1 535 600 Tm (2,107.00) Tj ET
+BT /F1 9 Tf 1 0 0 1 36 575 Tm (2026-11-26) Tj ET
+BT /F1 9 Tf 1 0 0 1 130 575 Tm (SALARY DEPOSIT) Tj ET
+BT /F1 9 Tf 1 0 0 1 430 575 Tm (1,500.00) Tj ET
+BT /F1 9 Tf 1 0 0 1 535 575 Tm (3,607.00) Tj ET
+BT /F1 9 Tf 1 0 0 1 36 550 Tm (2026-11-27) Tj ET
+BT /F1 9 Tf 1 0 0 1 130 550 Tm (SHOPPING REFUND) Tj ET
+BT /F1 9 Tf 1 0 0 1 445 550 Tm (25.00) Tj ET
+BT /F1 9 Tf 1 0 0 1 535 550 Tm (3,632.00) Tj ET
+BT /F1 9 Tf 1 0 0 1 36 525 Tm (2026-11-28) Tj ET
+BT /F1 9 Tf 1 0 0 1 130 525 Tm (TRANSIT FARE) Tj ET
+BT /F1 9 Tf 1 0 0 1 380 525 Tm (3.50) Tj ET
+BT /F1 9 Tf 1 0 0 1 535 525 Tm (3,628.50) Tj ET
+BT /F1 9 Tf 1 0 0 1 36 500 Tm (2026-11-28) Tj ET
+BT /F1 9 Tf 1 0 0 1 130 500 Tm (TRANSIT FARE) Tj ET
+BT /F1 9 Tf 1 0 0 1 380 500 Tm (3.50) Tj ET
+BT /F1 9 Tf 1 0 0 1 535 500 Tm (3,625.00) Tj ET
+BT /F1 9 Tf 1 0 0 1 36 475 Tm (2026-11-30) Tj ET
+BT /F1 9 Tf 1 0 0 1 130 475 Tm (Closing balance) Tj ET
+BT /F1 9 Tf 1 0 0 1 535 475 Tm (3,625.00) Tj ET
+BT /F1 9 Tf 1 0 0 1 36 450 Tm (Total credits 1,525.00) Tj ET
+BT /F1 9 Tf 1 0 0 1 36 425 Tm (Total debits 209.75) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000185 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+2696
+%%EOF

@@ -1,0 +1,12 @@
+{
+  "name": "vibelab-budget-buddy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A Mario-inspired personal budget dashboard for ACCT 4500",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "dev": "node serve.cjs --open",
+    "build": "node build.mjs",
+    "test": "node --test tests/core.test.mjs tests/storage.test.mjs tests/statement.test.mjs"
+  }
+}
