@@ -9,7 +9,7 @@ export const bankRow=(date,description,debit,credit,balance,page=1)=>row([
   ...(balance?[[balance,575-balance.length*5,balance.length*5]]:[])
 ],page);
 export const canadianStatement=[
-  'VibeLab synthetic Canadian bank statement - CAD', debitHeader,
+  "Mario's Budget synthetic Canadian bank statement - CAD", debitHeader,
   bankRow('2026-11-01','Opening balance','','','2,309.75'),
   bankRow('2026-11-15','ONLINE SHOPPING','65.25','','2,244.50'),
   bankRow('2026-11-18','RESTAURANT DINNER','38.40','','2,206.10'),

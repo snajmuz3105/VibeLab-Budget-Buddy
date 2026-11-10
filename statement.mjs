@@ -79,16 +79,53 @@ function headerFor(row) {
   const sorted=found.sort((a,b)=>(a.center||0)-(b.center||0));
   return {columns:sorted,usable,hasBalance:roles.includes('balance'),signature:roles.join('|')};
 }
-function columnFor(schema,extent) {
+function columnFor(schema,extent,layout='labelGaps') {
   if(!schema?.usable||!extent)return null;
   const columns=schema.columns;
   for(let i=0;i<columns.length;i++){
-    const left=i?(columns[i-1].right+columns[i].left)/2:-Infinity;
-    const right=i<columns.length-1?(columns[i].right+columns[i+1].left)/2:Infinity;
+    // Header text is not the cell boundary. Some PDFs left-align headings but
+    // right-align numbers across the full cell, beyond the label-gap midpoint.
+    // The header-start layout is only accepted with exact balance reconciliation.
+    const left=layout==='headerStarts'?columns[i].left:i?(columns[i-1].right+columns[i].left)/2:-Infinity;
+    const right=i<columns.length-1?(layout==='headerStarts'?columns[i+1].left:(columns[i].right+columns[i+1].left)/2):Infinity;
     // Never assign a value crossing a boundary to its nearest heading.
     if(extent.left>=left-2&&extent.right<=right+2)return columns[i].role;
   }
   return null;
+}
+function mappedAmounts(row,schema,layout) {
+  return moneyMatches(row.text).map(m=>({...m,role:columnFor(schema,position(row,m.start,m.end),layout)}));
+}
+function transactionCandidate(amounts) {
+  const transactions=amounts.filter(a=>['debit','credit','amount'].includes(a.role)&&a.cents!==0);
+  const unknown=amounts.filter(a=>!['debit','credit','amount','balance'].includes(a.role));
+  const balances=amounts.filter(a=>a.role==='balance');
+  return transactions.length===1&&!unknown.length&&balances.length<=1?transactions[0]:null;
+}
+function runningBalance(amounts) {
+  const balances=amounts.filter(a=>a.role==='balance');
+  return balances.length===1&&!balances[0].conflict?(balances[0].negative?-1:1)*balances[0].cents:null;
+}
+function reconciledMapping(amounts,previousBalance) {
+  const chosen=transactionCandidate(amounts),balance=runningBalance(amounts);
+  if(!chosen||balance===null||chosen.conflict)return null;
+  // Reconciliation must match a printed transaction value, never invent one
+  // from a balance delta or override a conflicting sign / possible reversal.
+  if(chosen.role==='debit'&&/[\-(]/.test(chosen.raw))return null;
+  let type=chosen.role==='debit'?'expense':chosen.role==='credit'?'income':chosen.type;
+  if(chosen.type&&type&&chosen.type!==type)return null;
+  const delta=balance-previousBalance;
+  if(!delta||Math.abs(delta)!==chosen.cents)return null;
+  const direction=delta>0?'income':'expense';
+  if(type&&type!==direction)return null;
+  type=direction;
+  const balanceToken=amounts.find(a=>a.role==='balance');
+  return {amounts,type,key:`${chosen.start}:${chosen.end}:${type}:${balanceToken.start}:${balanceToken.end}`};
+}
+function openingBalance(body) {
+  const match=body.match(/^(?:(?:opening|beginning|starting|previous)\s+(?:account\s+)?balance|balance\s+(?:forward|brought(?:\s+forward)?))\s*:?\s*(.*)$/i);
+  const value=match&&parseStatementMoney(match[1]);
+  return value&&!value.conflict?(value.negative?-1:1)*value.cents:null;
 }
 function leadingDates(text) {
   const dates=[];let offset=0;
@@ -150,31 +187,32 @@ export function parseStatementLines(input,options={}) {
   const creditCard=lines.some(l=>/credit\s+card\s+statement|minimum\s+payment|balance\s+owing/i.test(l.text));
   const currencies=[...new Set(statementText(lines).match(/\b(?:CAD|USD|EUR|GBP)\b/g)||[])];
   const currencyConflict=currencies.length>1||(options.currency&&currencies.some(c=>c!==options.currency));
-  let schema=null,page=null,previousBalance=null,previousDate='';
+  let schema=null,page=null,previousBalance=null,previousDate='',previousIsOpening=false;
   for(const row of lines){
-    if(row.page!==page){schema=null;previousBalance=null;previousDate='';page=row.page;}
+    if(row.page!==page){schema=null;previousBalance=null;previousDate='';previousIsOpening=false;page=row.page;}
     const leading=leadingDates(row.text);
     if(!leading.dates.length){
       const header=headerFor(row);
-      if(header){schema=header;previousBalance=null;previousDate='';continue;}
+      if(header){schema=header;if(!previousIsOpening){previousBalance=null;previousDate='';}continue;}
       // Partial/wrapped headers cannot authorize guessing the sole remaining
       // number: that number could be a negative running balance.
       if(/\bbalance\b/i.test(row.text)&&!/\d/.test(row.text)&&!SUMMARY_RE.test(row.text)){
-        schema={usable:false,hasBalance:true,columns:[]};previousBalance=null;continue;
+        schema={usable:false,hasBalance:true,columns:[]};previousBalance=null;previousIsOpening=false;continue;
       }
     }
     const body=row.text.slice(leading.offset).trim();
-    const amounts=moneyMatches(row.text).map(m=>({...m,role:columnFor(schema,position(row,m.start,m.end))}));
+    let amounts=mappedAmounts(row,schema);
     if(SUMMARY_RE.test(body)){
-      const balance=amounts.filter(a=>a.role==='balance');
-      previousBalance=/^(opening|beginning|starting|previous)\s+balance|^balance\s+(forward|brought)/i.test(body)&&balance.length===1?(balance[0].negative?-1:1)*balance[0].cents:null;
+      // A standalone labelled opening balance above the table is explicit
+      // evidence even without column geometry. It is never an imported row.
+      previousBalance=openingBalance(body);previousIsOpening=previousBalance!==null;
       previousDate=leading.dates[0]?parseDate(leading.dates[0].raw,datesContext).date:'';
       continue;
     }
     if(!leading.dates.length) {
       // A non-header monetary continuation may be a wrapped or missed row.
       // Break reconciliation so the next row is not compared across missing data.
-      if(amounts.length)previousBalance=null;
+      if(amounts.length){previousBalance=null;previousIsOpening=false;}
       continue;
     }
     const warnings=[],evidence=[];
@@ -184,24 +222,38 @@ export function parseStatementLines(input,options={}) {
       if(!dateToken)warnings.push('Two dates were found without reliable date headings. Choose the transaction date.');
     }
     const parsedDate=dateToken?parseDate(dateToken.raw,datesContext):{date:'',warnings:[]};warnings.push(...parsedDate.warnings);
+    const canReconcile=previousBalance!==null&&parsedDate.date&&(previousDate?previousDate<=parsedDate.date:previousIsOpening);
+    let reconciledType='',ambiguousMapping=false;
+    if(schema?.usable&&canReconcile&&!creditCard){
+      const alternatives=[amounts,mappedAmounts(row,schema,'headerStarts')]
+        .map(values=>reconciledMapping(values,previousBalance)).filter(Boolean);
+      const matches=[...new Map(alternatives.map(result=>[result.key,result])).values()];
+      if(matches.length===1){
+        amounts=matches[0].amounts;reconciledType=matches[0].type;
+        evidence.push('Column positions and exact running-balance change identify the transaction.');
+      }else if(matches.length>1){
+        ambiguousMapping=true;
+        warnings.push('More than one column interpretation reconciles. Verify the transaction amount and direction.');
+      }
+    }
     const descriptionItems=schema?.usable?row.items.filter(i=>columnFor(schema,{left:i.x,right:i.x+i.width})==='description'):[];
     let description=descriptionItems.length?descriptionItems.map(i=>i.text).join(' '):row.text.slice(leading.offset,amounts[0]?.start??row.text.length).trim();
     description=description.replace(/\s+/g,' ').trim();
     if(SUMMARY_RE.test(description))continue;
     if(!description)warnings.push('The transaction description could not be read.');
     let chosen=null,type='',amount=null;
-    const balanceValues=amounts.filter(a=>a.role==='balance');
     if(schema?.usable){
       const transactions=amounts.filter(a=>['debit','credit','amount'].includes(a.role)&&a.cents!==0);
-      const unknown=amounts.filter(a=>!a.role);
-      if(transactions.length===1&&!unknown.length){chosen=transactions[0];evidence.push(`Value in the ${chosen.role} column; balance column excluded.`);}
+      const unknown=amounts.filter(a=>!['debit','credit','amount','balance'].includes(a.role));
+      if(ambiguousMapping){/* Keep both fields unresolved. */}
+      else if(transactionCandidate(amounts)){chosen=transactionCandidate(amounts);evidence.push(`Value in the ${chosen.role} column; balance column excluded.`);}
       else if(transactions.length>1)warnings.push('More than one debit, credit, or amount value appears in this row. Verify the transaction amount.');
       else if(unknown.length)warnings.push('A monetary value crosses or does not match the detected columns. Verify the amount.');
       else warnings.push('No transaction amount was found in the amount/debit/credit columns. A balance is never used instead.');
     }else if(!schema&&amounts.length===1){chosen=amounts[0];evidence.push('One monetary value on a dated row.');}
     else warnings.push(schema?'Column headings were found, but their positions are unclear. Verify the amount manually.':amounts.length>1?'Multiple amounts without reliable columns. Verify the transaction amount; a running balance may be present.':'No complete transaction amount was found.');
     if(chosen){
-      type=chosen.role==='debit'?'expense':chosen.role==='credit'?'income':chosen.type;
+      type=reconciledType||(chosen.role==='debit'?'expense':chosen.role==='credit'?'income':chosen.type);
       if(chosen.conflict||(chosen.type&&type&&chosen.type!==type)){
         warnings.push('The amount sign conflicts with the debit/credit information. Verify the amount and direction.');type='';
       }else{amount=chosen.cents;if(chosen.type)evidence.push(`Explicit ${chosen.type==='income'?'credit / positive':'debit / negative'} indicator.`);}
@@ -213,13 +265,13 @@ export function parseStatementLines(input,options={}) {
     }
     if(creditCard){amount=null;type='';warnings.push('Credit-card or balance-owing layout detected. Verify amount and direction; cash-account debit/credit rules may not apply.');}
     if(currencyConflict)warnings.push(`Statement currency (${currencies.join(', ')}) needs verification against ${options.currency||'your ledger currency'}. Amounts are not converted automatically.`);
-    const balance=balanceValues.length===1&&!balanceValues[0].conflict?(balanceValues[0].negative?-1:1)*balanceValues[0].cents:null;
-    if(balance!==null&&previousBalance!==null&&amount!==null&&type&&parsedDate.date&&(!previousDate||previousDate<=parsedDate.date)){
+    const balance=ambiguousMapping?null:runningBalance(amounts);
+    if(balance!==null&&canReconcile&&amount!==null&&type){
       const change=type==='income'?amount:-amount;
       if(previousBalance+change!==balance)warnings.push('The running balance does not reconcile with the preceding row. Check for a missing row or incorrect value.');
       else evidence.push('Amount reconciles with the preceding running balance.');
     }
-    previousBalance=balance;previousDate=parsedDate.date;
+    previousBalance=balance;previousDate=parsedDate.date;previousIsOpening=false;
     output.push({id:crypto.randomUUID(),raw:row.text,page:row.page,date:parsedDate.date,description,amount,type,
       category:suggestCategory(description,type,options.categories||[]),options:amounts.map(a=>a.raw),selected:true,
       warnings:[...new Set(warnings)],evidence,needsReview:warnings.length>0,verified:false});

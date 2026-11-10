@@ -18,7 +18,7 @@ const confirmImport=async()=>{await page.locator('#review-confirm').check();awai
 function colour(value){const parts=value.match(/[\d.]+/g).map(Number);return value.startsWith('color(')?parts.slice(0,3).map(x=>x*255):parts.slice(0,3);}
 function contrast(a,b){const luminance=x=>colour(x).map(c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;}).reduce((n,c,i)=>n+c*[.2126,.7152,.0722][i],0);const [x,y]=[luminance(a),luminance(b)].sort((a,b)=>b-a);return (x+.05)/(y+.05);}
 try{
- const response=await page.goto('http://localhost:8000',{waitUntil:'networkidle'});assert.equal(response.status(),200);assert.equal(await page.title(),'VibeLab · Your budget adventure');
+ const response=await page.goto('http://localhost:8000',{waitUntil:'networkidle'});assert.equal(response.status(),200);assert.equal(await page.title(),"Mario's Budget · Your budget adventure");
  const original=financial(await saved()),backgrounds=new Set();let expectedCoins=350;
  for(const [theme,price] of [['kingdom',0],['underwater',50],['desert',100],['castle',150]]){
    await page.locator('[data-view=shop]').click();const before=JSON.stringify(await saved());

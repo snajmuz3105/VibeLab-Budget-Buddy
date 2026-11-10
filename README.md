@@ -1,6 +1,6 @@
-# VibeLab · Budget Buddy
+# Mario's Budget
 
-A Mario-inspired budgeting dashboard for the ACCT 4500 group project. It includes transactions, monthly category budgets, savings and occasion goals, month comparisons, virtual rewards, a theme shop, a setup walkthrough, and PDF statement review.
+Mario's Budget is a Mario-inspired budgeting dashboard for the ACCT 4500 group project. It includes transactions, monthly category budgets, savings and occasion goals, month comparisons, virtual rewards, a theme shop, a setup walkthrough, and PDF statement review.
 
 ## Open the website on this Mac
 
@@ -39,6 +39,8 @@ Use **Transactions → Import PDF statement**. Files are read locally using Mozi
 The importer supports **text-based PDFs**, up to 20 MB / 100 pages. It recognizes common date formats and proposes rows; it is not a bank-specific reconciliation system. Every import requires review. Choose the date order/year, select income or expense, set categories, and verify amounts against the original statement. The reader keeps PDF column positions. Clear debit/credit or signed-amount columns populate amounts and directions while excluding running balances. Category suggestions are editable. Ambiguous columns, dates, signs or reconciliation failures are highlighted and require row verification; descriptions alone never determine income versus expense. Add missed rows or deselect non-transactions. The final screen shows the transaction count and exact income/expense totals before confirmation. Changing a row clears its verification and the final confirmation. Duplicate counting skips records already present while retaining separate repeated purchases within a statement.
 
 Try the included synthetic statement at `samples/canadian-bank-statement.pdf`: it contains eight transactions, $1,525.00 income and $209.75 expenses, including two separate $3.50 transit purchases. In the app, Transactions → Import PDF statement includes a download link. See [IMPROVEMENTS.md](IMPROVEMENTS.md) for the new workflow and test results.
+
+The original `VibeLab_Sample_Bank_Statement_Nov_2026.pdf` is also verified: all ten transactions populate automatically, with $2,250.00 income and $1,143.00 expenses. Left-aligned headings with right-aligned amounts are resolved using their actual positions and exact running-balance reconciliation. A labelled opening balance supports that check without becoming a transaction. See [PDF-IMPORT-FIX.md](PDF-IMPORT-FIX.md) for the cause, complete expected results and remaining limits.
 
 Unlabelled or shifted columns, missing/ambiguous dates and unfamiliar credit-card conventions may need manual correction. Two-digit years require a matching full-year context. The reader never guesses the smaller of two values and never uses a balance to fill a missing transaction amount. Scanned/image-only PDFs do not have OCR support in this version. Password-protected PDFs must be unlocked on your device first. No assumption is made that all rows were detected. The app does not infer an opening account balance from a statement; if needed, record it explicitly as income in the period before your first tracked month, with the description “Opening balance”. This keeps it out of your first month's income comparison.
 

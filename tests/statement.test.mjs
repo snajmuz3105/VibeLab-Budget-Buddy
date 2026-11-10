@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {parseStatementLines,parseStatementMoney,suggestCategory} from '../statement.mjs';
 import {planTransactionImport,summary,emptyState} from '../core.mjs';
 import {debitHeader,bankRow,signedHeader,signedRow,canadianStatement,row} from './fixtures/statements.mjs';
+import {novemberExtracted,novemberExpected,transactionFields} from './fixtures/november-statement.mjs';
 test('Canadian debit/credit columns exclude running balances, opening/closing lines and totals',()=>{
  const rows=parseStatementLines(canadianStatement);
  assert.equal(rows.length,8);assert.deepEqual(rows.slice(0,4).map(r=>r.amount),[6525,3840,5410,4500]);
@@ -35,3 +36,69 @@ test('negative debits can represent reversals and require direction confirmation
 test('mixed or mismatched statement currency needs explicit verification',()=>{const [r]=parseStatementLines(['Statement currency USD','2026-11-02 Shopping -40.00'],{currency:'CAD'});assert.equal(r.needsReview,true);assert.ok(r.warnings.some(w=>w.includes('currency')));});
 test('heading date-format and currency annotations retain trustworthy geometry',()=>{const header=row([['Date (DD/MM/YYYY)',36,90],['Description',150,55],['Amount (CAD)',380,65],['Balance',510,40]]);const line=row([['02/11/2026',36,55],['Coffee',150,35],['-5.00',390,30],['95.00',510,30]]);const [r]=parseStatementLines([header,line]);assert.equal(r.date,'2026-11-02');assert.equal(r.amount,500);assert.equal(r.needsReview,false);});
 test('two-digit years do not silently assume a century',()=>{assert.equal(parseStatementLines(['11/15/26 Coffee -5.00'])[0].date,'');assert.equal(parseStatementLines(['11/15/26 Coffee -5.00'],{year:2026})[0].date,'2026-11-15');});
+
+test('original November PDF geometry resolves all ten transactions and excludes every summary',()=>{
+ const rows=parseStatementLines(novemberExtracted,{currency:'CAD'});
+ assert.deepEqual(transactionFields(rows),novemberExpected);
+ assert.ok(rows.every(r=>!r.needsReview&&r.warnings.length===0));
+ assert.ok(rows.every(r=>r.evidence.some(e=>e.includes('reconciles'))));
+ const plan=planTransactionImport(rows,[]);
+ assert.equal(plan.income,225000);assert.equal(plan.expenses,114300);
+ assert.equal(100000+plan.income-plan.expenses,210700);
+});
+test('left-heading/right-number layout needs balance evidence, not a widened guess',()=>{
+ const lines=novemberExtracted.filter(r=>!r.text.startsWith('Opening balance:'));
+ const rows=parseStatementLines(lines);
+ assert.equal(rows[0].amount,null);assert.equal(rows[0].type,'');assert.equal(rows[0].needsReview,true);
+ assert.deepEqual(transactionFields(rows.slice(1)),novemberExpected.slice(1));
+});
+test('a one-cent discrepancy cannot authorize a different column layout',()=>{
+ const lines=structuredClone(novemberExtracted);
+ lines.find(r=>r.text.includes('PAYROLL DEPOSIT')).items.at(-1).text='3,000.01';
+ const rows=parseStatementLines(lines);
+ assert.equal(rows[0].amount,null);assert.equal(rows[0].needsReview,true);
+ assert.equal(rows[1].amount,null);assert.equal(rows[1].needsReview,true);
+ assert.deepEqual(transactionFields(rows.slice(2)),novemberExpected.slice(2));
+});
+test('opening balance before headings is retained, but malformed or multiple values are not',()=>{
+ for(const opening of ['Opening balance: $1,000.001','Opening balance: $1,000.00 $2,000.00']){
+   const lines=structuredClone(novemberExtracted);
+   lines.find(r=>r.text.startsWith('Opening balance:')).items[0].text=opening;
+   assert.equal(parseStatementLines(lines)[0].amount,null);
+ }
+});
+test('reconciliation selects the printed transaction even when larger than or equal to the balance',()=>{
+ for(const [opening,balance] of [['1,000.00','200.00'],['1,600.00','800.00']]){
+   const lines=structuredClone(novemberExtracted);
+   const header=lines.find(r=>r.text.startsWith('Date  Description'));
+   const rent=lines.find(r=>r.text.includes('MONTHLY RENT'));rent.items.at(-1).text=balance;
+   const [result]=parseStatementLines([`Opening balance: ${opening}`,header,rent]);
+   assert.equal(result.amount,80000);assert.equal(result.type,'expense');assert.equal(result.needsReview,false);
+ }
+});
+test('unsigned Amount direction can be established by an exact adjacent balance change',()=>{
+ const rows=parseStatementLines(['Opening balance: 100.00',signedHeader,
+   signedRow('2026-11-02','Purchase','40.00','60.00'),signedRow('2026-11-03','Refund','25.00','85.00')]);
+ assert.deepEqual(rows.map(r=>[r.amount,r.type,r.needsReview]),[[4000,'expense',false],[2500,'income',false]]);
+});
+test('reconciliation cannot fill absent amounts or override contradictory signs',()=>{
+ for(const replacement of ['', '-2,000.00']){
+   const lines=structuredClone(novemberExtracted);
+   lines.find(r=>r.text.includes('PAYROLL DEPOSIT')).items[2].text=replacement;
+   const [result]=parseStatementLines(lines);
+   assert.equal(result.amount,null);assert.equal(result.type,'');assert.equal(result.needsReview,true);
+ }
+});
+test('no reconciliation across unknown or decreasing dates, monetary continuations, or pages',()=>{
+ const source=structuredClone(novemberExtracted);
+ const header=source.find(r=>r.text.startsWith('Date  Description'));
+ const payroll=source.find(r=>r.text.includes('PAYROLL DEPOSIT'));
+ const rent=source.find(r=>r.text.includes('MONTHLY RENT'));
+ for(const firstDate of ['2026-11-31','2026-11-03']){
+   const prior=structuredClone(payroll);prior.items[0].text=firstDate;
+   assert.equal(parseStatementLines(['Opening balance: 1,000.00',header,prior,rent])[1].amount,null);
+ }
+ assert.equal(parseStatementLines(['Opening balance: 1,000.00',header,payroll,'Unidentified continuation 10.00',rent])[1].amount,null);
+ const nextPage={...rent,page:2};
+ assert.equal(parseStatementLines(['Opening balance: 1,000.00',header,payroll,nextPage])[1].amount,null);
+});

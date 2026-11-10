@@ -1,4 +1,4 @@
-# VibeLab world and statement improvements
+# Mario's Budget world and statement improvements
 
 Updated November 5, 2026. This extends the existing application and its saved-data format.
 
@@ -29,7 +29,7 @@ The sample is deliberately synthetic and does not represent your account. Its da
 
 PDF text items retain their page and horizontal positions. Recognized headings define debit, credit, amount and balance columns. Only a value that fits clearly inside a transaction column can be automatically selected when a balance column is present. Columns with conflicting values, uncertain boundaries or missing transaction amounts stay unresolved. The importer does not choose the smaller value and never fills a missing amount from a balance.
 
-Explicit cash-flow signs or debit/credit columns determine income versus expense. Descriptions suggest categories only. Negative values in separate debit columns can mean reversals, so their direction requires confirmation. A running balance can corroborate an already identified amount; a mismatch raises a verification requirement and never changes the amount to force reconciliation.
+Explicit cash-flow signs or debit/credit columns determine income versus expense. Descriptions suggest categories only. Negative values in separate debit columns can mean reversals, so their direction requires confirmation. Exact running-balance reconciliation can also establish direction for a printed unsigned Amount value and resolve left-aligned headings with right-aligned numbers. A labelled opening balance above the table is retained for that check without being imported. A mismatch raises a verification requirement and never changes an amount to force reconciliation. See [the November 9 parser fix](PDF-IMPORT-FIX.md) for the original ten-transaction PDF regression and current results.
 
 Ambiguous numeric dates need a confirmed day/month order. Missing years or two-digit years need reliable statement context or a full year supplied by the user. Unrecognised category descriptions fall back to Other. Existing category spelling is reused.
 

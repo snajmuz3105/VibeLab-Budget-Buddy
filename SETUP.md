@@ -1,4 +1,4 @@
-# Connecting VibeLab to Supabase and Vercel
+# Connecting Mario's Budget to Supabase and Vercel
 
 The local app is ready to test. These steps connect the accounts you selected. You do not need to paste passwords or secret keys into chat.
 

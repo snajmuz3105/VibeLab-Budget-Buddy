@@ -13,5 +13,5 @@ const server=http.createServer((req,res)=>{
   fs.readFile(file,(err,data)=>{if(err){res.writeHead(404);res.end('Not found');return;}res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(data);});
 });
 const port=Number(process.env.PORT)||8000;
-server.on('error',e=>{console.error(e.code==='EADDRINUSE'?`Port ${port} is already in use. If VibeLab is running, open http://localhost:${port}. Otherwise run PORT=8001 node serve.cjs.`:e.message);process.exitCode=1;});
-server.listen(port,'127.0.0.1',()=>{const url=`http://localhost:${port}`;console.log(`VibeLab is ready: ${url}\nKeep this window open. Press Control+C to stop.`);if(process.argv.includes('--open')){const command=process.platform==='darwin'?'open':process.platform==='win32'?'cmd':'xdg-open';execFile(command,process.platform==='win32'?['/c','start','',url]:[url],()=>{});}});
+server.on('error',e=>{console.error(e.code==='EADDRINUSE'?`Port ${port} is already in use. If Mario's Budget is running, open http://localhost:${port}. Otherwise run PORT=8001 node serve.cjs.`:e.message);process.exitCode=1;});
+server.listen(port,'127.0.0.1',()=>{const url=`http://localhost:${port}`;console.log(`Mario's Budget is ready: ${url}\nKeep this window open. Press Control+C to stop.`);if(process.argv.includes('--open')){const command=process.platform==='darwin'?'open':process.platform==='win32'?'cmd':'xdg-open';execFile(command,process.platform==='win32'?['/c','start','',url]:[url],()=>{});}});

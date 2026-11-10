@@ -85,4 +85,20 @@ Run the complete suites with the local runtime:
 .tools/node-v24.11.0-darwin-arm64/bin/node tests/worlds-import.browser.mjs
 ```
 
-The browser scripts expect VibeLab at http://localhost:8000. Screenshots are in `test-results/worlds/`. See IMPROVEMENTS.md for the synthetic PDF workflow and parser limitations.
+The browser scripts expect Mario's Budget at http://localhost:8000. Screenshots are in `test-results/worlds/`. See IMPROVEMENTS.md for the synthetic PDF workflow and parser limitations.
+
+## Verification completed November 9, 2026
+
+- All **51** core/storage/parser tests passed, including eight new regression cases for the reported column-boundary problem and its safety constraints.
+- `tests/november-import.browser.mjs` passed against a byte-for-byte copy of the original `VibeLab_Sample_Bank_Statement_Nov_2026.pdf`. Real PDF.js extraction matched the captured geometry. All **10** transactions had the expected dates, descriptions, amounts, types and categories, with no unnecessary row flags. Payroll was **$2,000.00 income / Salary**.
+- Income **$2,250.00**, expenses **$1,143.00**, and closing balance **$2,107.00** reconciled against opening **$1,000.00**. Opening/closing balances and summary totals were not imported. Final confirmation remained mandatory; reimport skipped all ten records.
+- Existing records and all other saved state were preserved; reload retained the exact appended transactions. Both existing Chrome suites also passed, including themes, rewards and manual verification. No browser JavaScript errors occurred in the three suites.
+- The static build and parser syntax check passed. Only `statement.mjs` changed production logic; `pdf.mjs`, financial rules, storage and theme/reward code were not modified.
+
+Run the additional browser regression with the server running:
+
+```sh
+.tools/node-v24.11.0-darwin-arm64/bin/node tests/november-import.browser.mjs
+```
+
+See [PDF-IMPORT-FIX.md](PDF-IMPORT-FIX.md) for the root cause, all ten expected records, reproduction commands and remaining limitations. The original PDF and captured extraction are in `tests/fixtures/`; browser evidence is in `test-results/november-import/`.
