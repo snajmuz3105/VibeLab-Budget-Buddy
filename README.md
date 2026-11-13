@@ -21,7 +21,7 @@ Press **Control + C** in Terminal when you are finished. Opening `index.html` di
 
 A local Node.js runtime has been downloaded into the ignored `.tools` folder for this Mac. On another computer, install Node.js 22 or newer, then run `npm run dev` in this folder. The application has no npm production dependencies.
 
-## First steps
+## Getting started
 
 - **Transactions:** enter income and spending, or import a PDF statement. Each record can be edited or deleted.
 - **Budgets:** select a month and create category limits. Warnings appear at 80%, 100%, and over budget. You can adjust limits throughout the month.
